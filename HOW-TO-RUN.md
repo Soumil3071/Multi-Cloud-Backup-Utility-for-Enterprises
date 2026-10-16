@@ -1,0 +1,116 @@
+# How to Run the Project: 3 Launch Methods
+
+This guide provides three flexible ways to launch the **Multi-Cloud Backup & Disaster Recovery Tool** on any machine (your own or a teammate's computer).
+
+---
+
+## Prerequisites Checklist
+Before running, make sure the following are installed and running:
+1. **Docker Desktop**: Installed and running (required for the MySQL 8 container in all methods).
+2. **Java 17+**: Required for Option 1 and Option 3 (`java -version`).
+3. **Apache Maven 3.8+**: Required for Option 1 and Option 3 (`mvn -version`).
+4. **Configuration & Credentials**:
+   - Ensure `client_secret.json` and the `tokens/` folder are present in the project root directory.
+   - Ensure `src/main/resources/config.properties` has the Backblaze B2 credentials configured.
+
+> [!NOTE]
+> **Automatic Schema Migration**: You do **not** need to manually import any SQL tables or schemas! The application uses HikariCP and automatically runs idempotent schema initialization on startup (`DbConnectionManager.initSchema()`).
+
+---
+
+## Method 1: The 1-Click Batch Script (Recommended for Windows)
+
+The easiest and quickest method. It automatically verifies/provisions the MySQL Docker container, compiles the WAR package, and starts an embedded Tomcat 10 server.
+
+### Steps:
+1. Open PowerShell or Command Prompt in the project root (`D:\Cloud Computing`).
+2. Run:
+   ```cmd
+   .\run.bat
+   ```
+   *(Or simply double-click `run.bat` in Windows File Explorer).*
+
+### What happens behind the scenes:
+- Verifies if the `mysql-backup` Docker container exists. If missing, it creates and starts `mysql:8.0` on port `3306` (`root:root`, database `multicloud_backup`).
+- Builds the production WAR package via Maven.
+- Downloads and launches Apache Tomcat 10 automatically via the Cargo plugin.
+
+### Access URL:
+👉 **[http://localhost:8080/](http://localhost:8080/)**
+
+To stop the server: Press `Ctrl + C` in the terminal.
+
+---
+
+## Method 2: Pure Docker Compose (Full Containerization)
+
+Use this method if your teammate does not have Maven or Java installed on their machine and wants to run both the **MySQL Database** and the **Tomcat Web Server** inside Docker containers.
+
+### Steps:
+1. Open terminal in the project root.
+2. (Optional, if WAR is not pre-packaged) Build the WAR or use the existing `target/multicloud-backup.war`:
+   ```bash
+   mvn clean package -DskipTests
+   ```
+3. Start both services in detached mode:
+   ```bash
+   docker compose up -d
+   ```
+4. Check that both containers are running:
+   ```bash
+   docker compose ps
+   ```
+
+### Access URL:
+👉 **[http://localhost:8080/](http://localhost:8080/)**
+
+### To Stop:
+```bash
+docker compose down
+```
+
+---
+
+## Method 3: Step-by-Step Manual CLI
+
+Use this method if you or your teammate prefer running each component explicitly in separate terminal commands for full debugging control.
+
+### Step 1: Start the MySQL 8 Docker Container
+Run the following command to spin up the database container:
+```bash
+docker run -d --name mysql-backup -p 3306:3306 -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=multicloud_backup mysql:8.0
+```
+*(If the container already exists from a previous run, simply execute `docker start mysql-backup`).*
+
+### Step 2: Package the Application WAR
+Build the WAR archive without re-running unit tests:
+```bash
+mvn clean package -DskipTests
+```
+
+### Step 3: Launch Tomcat 10 via Cargo
+Start the Tomcat container:
+```bash
+mvn cargo:run
+```
+
+Wait until you see:
+```text
+[INFO] [talledLocalContainer] Tomcat 10.x Started on port [8080]
+```
+
+### Access URL:
+👉 **[http://localhost:8080/](http://localhost:8080/)**
+
+To stop the server: Press `Ctrl + C` in the terminal.
+
+---
+
+## First-Time User Walkthrough
+
+1. **Sign Up**: The application will automatically redirect any unauthenticated user to `/login`. Click *"Don't have an account? Register"* and create an account.
+2. **Dashboard Overview**: Once logged in, you will see 4 summary metric cards and a file upload panel.
+3. **Upload a Backup**: Select any test file (PDF, TXT, PNG, CSV under 20MB) and click **Start Multi-Cloud Backup**.
+4. **Live Polling**: The file appears with status badges that automatically update every 5 seconds to green `SUCCESS` as Backblaze B2 and Google Drive replication completes.
+5. **Disaster Recovery**: Click the **Restore File** button next to any file to test streaming download and MD5 integrity verification.
+

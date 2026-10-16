@@ -1,0 +1,26 @@
+# Target build artifacts
+target/
+*.war
+
+# Environment secrets and properties
+config.properties
+client_secret*.json
+tokens/
+*.env
+
+# Logs
+logs/
+*.log
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+
+# OS files
+.DS_Store
+Thumbs.db
+

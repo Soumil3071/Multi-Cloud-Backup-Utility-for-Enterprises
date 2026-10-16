@@ -1,0 +1,34 @@
+version: '3.8'
+
+services:
+  # MySQL Database (Section 4)
+  mysql:
+    image: mysql:8.0
+    container_name: mysql-backup
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: multicloud_backup
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    restart: unless-stopped
+
+  # Apache Tomcat 10.1 Web Server (Section 14)
+  tomcat:
+    image: tomcat:10.1-jdk17
+    container_name: tomcat-multicloud
+    depends_on:
+      - mysql
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./target/multicloud-backup.war:/usr/local/tomcat/webapps/ROOT.war
+      - ./tokens:/usr/local/tomcat/tokens
+      - ./client_secret.json:/usr/local/tomcat/client_secret.json
+      - ./staging:/usr/local/tomcat/staging
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
+

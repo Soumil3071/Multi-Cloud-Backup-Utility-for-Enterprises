@@ -1,0 +1,32 @@
+# ===================================================================
+# Multi-Cloud Backup and Disaster Recovery Configuration
+# Precedence: System Environment Variables override properties defined here.
+# ===================================================================
+
+# Database Connection (MySQL 8)
+DB_URL=jdbc:mysql://localhost:3306/multicloud_backup?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+DB_USER=root
+DB_PASSWORD=
+
+# Provider A: Backblaze B2 (S3-Compatible Object Storage)
+B2_ENDPOINT=https://s3.us-east-005.backblazeb2.com
+B2_REGION=us-east-005
+B2_KEY_ID=
+B2_APP_KEY=
+B2_BUCKET=
+
+# Provider B: Google Drive API v3 (OAuth 2.0)
+GOOGLE_CLIENT_SECRET_PATH=client_secret.json
+GOOGLE_TOKENS_DIR=tokens
+DRIVE_FOLDER_ID=
+
+# Upload & File Validation Settings
+STAGING_DIR=./staging
+MAX_UPLOAD_MB=20
+ALLOWED_EXTENSIONS=pdf,docx,png,jpg,txt,zip,csv
+
+# Orchestration & Retry Policy
+SYNC_MAX_ATTEMPTS=3
+SYNC_BACKOFF_MS=5000
+WATCHDOG_TIMEOUT_SECONDS=120
+
