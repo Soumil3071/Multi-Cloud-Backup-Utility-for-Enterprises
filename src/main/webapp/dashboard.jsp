@@ -372,12 +372,12 @@
                             function renderBadge(job) {
                                 if (!job) return '<span class="badge badge-pending"><span class="badge-dot"></span> PENDING</span>';
                                 let statusLower = job.status.toLowerCase();
-                                let btn = job.status === 'FAILED' ? ` <button onclick="retryJob(${job.jobId})" class="action-btn" style="font-size: 10px; padding: 2px 6px;">Retry</button>` : '';
-                                return `<span class="badge badge-${statusLower}"><span class="badge-dot"></span> ${job.status}</span>${btn}`;
+                                let btn = job.status === 'FAILED' ? ` <button onclick="retryJob(\${job.jobId})" class="action-btn" style="font-size: 10px; padding: 2px 6px;">Retry</button>` : '';
+                                return `<span class="badge badge-\${statusLower}"><span class="badge-dot"></span> \${job.status}</span>\${btn}`;
                             }
 
                             html += `
-                                <tr id="file-row-${f.fileId}">
+                                <tr id="file-row-\${f.fileId}">
                                     <td>
                                         <b>\${escapeHtml(f.originalName)}</b>
                                         <div style="font-size: 11px; color: var(--text-secondary);">\${f.createdAt || ''}</div>

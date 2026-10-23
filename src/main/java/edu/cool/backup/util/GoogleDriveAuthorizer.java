@@ -43,15 +43,39 @@ public final class GoogleDriveAuthorizer {
      * Authorizes and returns the stored or newly acquired Credential.
      */
     public static Credential getCredentials() throws IOException, GeneralSecurityException {
+        return getCredentials(false);
+    }
+
+    /**
+     * Walks up from the working directory (Tomcat/Cargo does not start in the project root)
+     * to find a relative path; absolute paths are returned unchanged.
+     */
+    private static File resolve(String path) {
+        File f = new File(path);
+        if (f.isAbsolute() || f.exists()) {
+            return f.getAbsoluteFile();
+        }
+        File dir = new File("").getAbsoluteFile();
+        while (dir != null) {
+            File candidate = new File(dir, path);
+            if (candidate.exists()) {
+                return candidate;
+            }
+            dir = dir.getParentFile();
+        }
+        return f.getAbsoluteFile();
+    }
+
+    private static Credential getCredentials(boolean interactive) throws IOException, GeneralSecurityException {
         String secretPath = ConfigLoader.get("GOOGLE_CLIENT_SECRET_PATH", "client_secret.json");
         String tokensDirPath = ConfigLoader.get("GOOGLE_TOKENS_DIR", "tokens");
 
-        File secretFile = new File(secretPath);
+        File secretFile = resolve(secretPath);
         if (!secretFile.exists()) {
             throw new IOException("Google client secret file not found: " + secretFile.getAbsolutePath());
         }
 
-        File tokensDir = new File(tokensDirPath);
+        File tokensDir = resolve(tokensDirPath);
         if (!tokensDir.exists()) {
             tokensDir.mkdirs();
         }
@@ -80,6 +104,11 @@ public final class GoogleDriveAuthorizer {
             return credential;
         }
 
+        if (!interactive) {
+            throw new IOException("No stored Google Drive token in '" + tokensDir.getAbsolutePath()
+                    + "'. Run GoogleDriveAuthorizer.main() once to authorize.");
+        }
+
         log.info("No stored credential found in '{}'. Launching local browser for one-time consent...", tokensDir.getAbsolutePath());
 
         // Launch local receiver on a free port to capture the authorization callback
@@ -93,7 +122,7 @@ public final class GoogleDriveAuthorizer {
     public static void main(String[] args) {
         try {
             log.info("Starting Google Drive one-time authorization...");
-            getCredentials();
+            getCredentials(true);
             log.info("Google Drive authorization SUCCESS! Refresh token stored successfully.");
             System.out.println("Google Drive authorization successful!");
         } catch (Exception e) {
