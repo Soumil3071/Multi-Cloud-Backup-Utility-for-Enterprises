@@ -20,6 +20,10 @@ services:
     container_name: tomcat-multicloud
     depends_on:
       - mysql
+    environment:
+      DB_URL: "jdbc:mysql://mysql:3306/multicloud_backup?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      DB_USER: "root"
+      DB_PASSWORD: "root"
     ports:
       - "8080:8080"
     volumes:

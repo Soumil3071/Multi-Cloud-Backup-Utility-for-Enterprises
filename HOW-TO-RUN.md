@@ -5,7 +5,9 @@ This guide provides three flexible ways to launch the **Multi-Cloud Backup & Dis
 ---
 
 ## Prerequisites Checklist
+
 Before running, make sure the following are installed and running:
+
 1. **Docker Desktop**: Installed and running (required for the MySQL 8 container in all methods).
 2. **Java 17+**: Required for Option 1 and Option 3 (`java -version`).
 3. **Apache Maven 3.8+**: Required for Option 1 and Option 3 (`mvn -version`).
@@ -23,19 +25,24 @@ Before running, make sure the following are installed and running:
 The easiest and quickest method. It automatically verifies/provisions the MySQL Docker container, compiles the WAR package, and starts an embedded Tomcat 10 server.
 
 ### Steps:
+
 1. Open PowerShell or Command Prompt in the project root (`D:\Cloud Computing`).
 2. Run:
+
    ```cmd
    .\run.bat
    ```
+
    *(Or simply double-click `run.bat` in Windows File Explorer).*
 
 ### What happens behind the scenes:
+
 - Verifies if the `mysql-backup` Docker container exists. If missing, it creates and starts `mysql:8.0` on port `3306` (`root:root`, database `multicloud_backup`).
 - Builds the production WAR package via Maven.
 - Downloads and launches Apache Tomcat 10 automatically via the Cargo plugin.
 
 ### Access URL:
+
 👉 **[http://localhost:8080/](http://localhost:8080/)**
 
 To stop the server: Press `Ctrl + C` in the terminal.
@@ -47,6 +54,7 @@ To stop the server: Press `Ctrl + C` in the terminal.
 Use this method if your teammate does not have Maven or Java installed on their machine and wants to run both the **MySQL Database** and the **Tomcat Web Server** inside Docker containers.
 
 ### Steps:
+
 1. Open terminal in the project root.
 2. (Optional, if WAR is not pre-packaged) Build the WAR or use the existing `target/multicloud-backup.war`:
    ```bash
@@ -62,9 +70,11 @@ Use this method if your teammate does not have Maven or Java installed on their 
    ```
 
 ### Access URL:
+
 👉 **[http://localhost:8080/](http://localhost:8080/)**
 
 ### To Stop:
+
 ```bash
 docker compose down
 ```
@@ -76,33 +86,78 @@ docker compose down
 Use this method if you or your teammate prefer running each component explicitly in separate terminal commands for full debugging control.
 
 ### Step 1: Start the MySQL 8 Docker Container
+
 Run the following command to spin up the database container:
+
 ```bash
 docker run -d --name mysql-backup -p 3306:3306 -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=multicloud_backup mysql:8.0
 ```
+
 *(If the container already exists from a previous run, simply execute `docker start mysql-backup`).*
 
 ### Step 2: Package the Application WAR
+
 Build the WAR archive without re-running unit tests:
+
 ```bash
 mvn clean package -DskipTests
 ```
 
 ### Step 3: Launch Tomcat 10 via Cargo
+
 Start the Tomcat container:
+
 ```bash
 mvn cargo:run
 ```
 
 Wait until you see:
+
 ```text
 [INFO] [talledLocalContainer] Tomcat 10.x Started on port [8080]
 ```
 
 ### Access URL:
+
 👉 **[http://localhost:8080/](http://localhost:8080/)**
 
 To stop the server: Press `Ctrl + C` in the terminal.
+
+---
+
+## Google Drive Authorization & Re-authorization
+
+Google OAuth refresh tokens in "Testing" mode expire every **7 days** or if revoked (causing `invalid_grant: Token has been expired or revoked`).
+
+To authorize for the first time or re-authorize after token expiration:
+
+### Quick Method:
+
+Run the provided helper script:
+
+```cmd
+.\reauthorize-drive.bat
+```
+
+*(or double click `reauthorize-drive.bat` in File Explorer)*
+
+click this for reauthor: http://localhost:8080/
+
+### Manual Method:
+
+1. Delete the old credential file: `del tokens\StoredCredential`
+2. Run the authorizer:
+   ```bash
+   mvn compile exec:java
+   ```
+3. A browser window will open automatically at `http://localhost:8888/`.
+4. Sign in with your Google account, click **Advanced** -> **Go to MultiCloud-Backup-Tool (unsafe)**, grant the permission, and submit.
+5. The fresh token will be automatically saved into `tokens/StoredCredential`.
+
+> [!TIP]
+> **How to make Google Drive tokens permanent (never expire after 7 days)**:
+> In the [Google Cloud Console](https://console.cloud.google.com/apis/credentials/consent):
+> Navigate to **APIs & Services** -> **OAuth consent screen** -> Click **"PUBLISH APP"** to change Publishing status from *Testing* to *In production*. This removes the 7-day token expiration limit.
 
 ---
 
@@ -113,4 +168,3 @@ To stop the server: Press `Ctrl + C` in the terminal.
 3. **Upload a Backup**: Select any test file (PDF, TXT, PNG, CSV under 20MB) and click **Start Multi-Cloud Backup**.
 4. **Live Polling**: The file appears with status badges that automatically update every 5 seconds to green `SUCCESS` as Backblaze B2 and Google Drive replication completes.
 5. **Disaster Recovery**: Click the **Restore File** button next to any file to test streaming download and MD5 integrity verification.
-

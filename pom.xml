@@ -149,6 +149,16 @@
                 <version>3.2.5</version>
             </plugin>
 
+            <!-- Exec Plugin: Run GoogleDriveAuthorizer for OAuth token setup -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.2.0</version>
+                <configuration>
+                    <mainClass>edu.cool.backup.util.GoogleDriveAuthorizer</mainClass>
+                </configuration>
+            </plugin>
+
             <!-- Cargo Plugin: Downloads and runs Tomcat 10 automatically via Maven -->
             <plugin>
                 <groupId>org.codehaus.cargo</groupId>

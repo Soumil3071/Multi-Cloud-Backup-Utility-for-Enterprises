@@ -28,10 +28,14 @@ if errorlevel 1 (
 )
 
 set "MVN="
-where mvn >nul 2>&1
-if not errorlevel 1 set "MVN=mvn"
+where mvn.cmd >nul 2>&1
+if not errorlevel 1 set "MVN=mvn.cmd"
 if not defined MVN if defined MAVEN_HOME if exist "%MAVEN_HOME%\bin\mvn.cmd" set "MVN=%MAVEN_HOME%\bin\mvn.cmd"
 if not defined MVN if exist "D:\apache-maven-3.9.6\bin\mvn.cmd" set "MVN=D:\apache-maven-3.9.6\bin\mvn.cmd"
+if not defined MVN (
+    where mvn >nul 2>&1
+    if not errorlevel 1 set "MVN=mvn.cmd"
+)
 if not defined MVN (
     echo ERROR: Maven not found. Install Maven and add it to PATH, or set MAVEN_HOME.
     pause

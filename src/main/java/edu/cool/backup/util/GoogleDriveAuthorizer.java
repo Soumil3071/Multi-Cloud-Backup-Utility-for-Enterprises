@@ -80,6 +80,16 @@ public final class GoogleDriveAuthorizer {
             tokensDir.mkdirs();
         }
 
+        // When running interactively (e.g. initial setup or re-authorization),
+        // remove existing token so Google OAuth consent screen actually prompts in the browser
+        if (interactive) {
+            File existingToken = new File(tokensDir, "StoredCredential");
+            if (existingToken.exists()) {
+                log.info("Interactive authorization requested: removing existing '{}' to force re-authorization.", existingToken.getAbsolutePath());
+                existingToken.delete();
+            }
+        }
+
         NetHttpTransport httpTransport = GoogleNetHttpTransport.newTrustedTransport();
 
         GoogleClientSecrets clientSecrets;
@@ -97,19 +107,20 @@ public final class GoogleDriveAuthorizer {
                 .setAccessType("offline") // ensures a refresh token is returned
                 .build();
 
-        // Check if an existing stored credential already exists
-        Credential credential = flow.loadCredential("user");
-        if (credential != null && credential.getRefreshToken() != null) {
-            log.info("Reusing existing Google Drive authorized refresh token from '{}'", tokensDir.getAbsolutePath());
-            return credential;
-        }
-
+        // Check if an existing stored credential already exists (non-interactive mode)
         if (!interactive) {
+            Credential credential = flow.loadCredential("user");
+            if (credential != null && credential.getRefreshToken() != null) {
+                log.info("Reusing existing Google Drive authorized refresh token from '{}'", tokensDir.getAbsolutePath());
+                return credential;
+            }
             throw new IOException("No stored Google Drive token in '" + tokensDir.getAbsolutePath()
-                    + "'. Run GoogleDriveAuthorizer.main() once to authorize.");
+                    + "'. Run GoogleDriveAuthorizer.main() or reauthorize-drive.bat to authorize.");
         }
 
-        log.info("No stored credential found in '{}'. Launching local browser for one-time consent...", tokensDir.getAbsolutePath());
+        log.info("Launching local browser on port 8888 for Google Drive OAuth consent...");
+        System.out.println("Opening browser for Google Drive authorization...");
+        System.out.println("If browser does not open automatically, visit the URL shown above.");
 
         // Launch local receiver on a free port to capture the authorization callback
         LocalServerReceiver receiver = new LocalServerReceiver.Builder().setPort(8888).build();
@@ -121,13 +132,17 @@ public final class GoogleDriveAuthorizer {
      */
     public static void main(String[] args) {
         try {
-            log.info("Starting Google Drive one-time authorization...");
+            log.info("Starting Google Drive authorization / re-authorization utility...");
+            System.out.println("=================================================");
+            System.out.println("   Google Drive OAuth Re-authorization Utility   ");
+            System.out.println("=================================================");
             getCredentials(true);
             log.info("Google Drive authorization SUCCESS! Refresh token stored successfully.");
-            System.out.println("Google Drive authorization successful!");
+            System.out.println("\nSUCCESS: Google Drive authorization completed!");
+            System.out.println("New tokens saved to tokens/StoredCredential.");
         } catch (Exception e) {
             log.error("Google Drive authorization failed: {}", e.getMessage(), e);
-            System.err.println("Authorization error: " + e.getMessage());
+            System.err.println("\nERROR: Google Drive authorization failed: " + e.getMessage());
             System.exit(1);
         }
     }
