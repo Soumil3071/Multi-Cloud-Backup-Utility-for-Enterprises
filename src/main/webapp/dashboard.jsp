@@ -30,10 +30,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - Multi-Cloud Backup & Recovery</title>
-    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/style.css">
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/style.css?v=2">
     <style>
         .dashboard-nav {
-            background: #FFFFFF;
+            background: var(--bg-surface);
             border-bottom: 1px solid var(--border-color);
             padding: 14px 28px;
             display: flex;
@@ -52,7 +52,7 @@
             margin-bottom: 28px;
         }
         .stat-card {
-            background: #FFFFFF;
+            background: var(--bg-surface);
             border: 1px solid var(--border-color);
             border-radius: var(--radius-card);
             padding: 20px;
@@ -70,7 +70,7 @@
             color: var(--text-primary);
         }
         .upload-section {
-            background: #FFFFFF;
+            background: var(--bg-surface);
             border: 1px dashed var(--border-color);
             border-radius: var(--radius-card);
             padding: 24px;
@@ -78,7 +78,7 @@
             text-align: center;
         }
         .table-card {
-            background: #FFFFFF;
+            background: var(--bg-surface);
             border: 1px solid var(--border-color);
             border-radius: var(--radius-card);
             box-shadow: var(--shadow-soft);
@@ -98,7 +98,7 @@
             font-size: 13px;
         }
         th {
-            background: #F9FAFB;
+            background: var(--bg-muted);
             padding: 12px 18px;
             font-weight: 600;
             color: var(--text-secondary);
@@ -142,12 +142,12 @@
             text-decoration: none;
             display: inline-block;
             border: 1px solid var(--border-color);
-            background: #FFFFFF;
+            background: var(--bg-surface);
             color: var(--text-primary);
             transition: all 0.15s ease;
         }
         .action-btn:hover {
-            background: #F3F4F6;
+            background: var(--bg-muted);
         }
         .action-btn-primary {
             background: var(--accent);
@@ -183,7 +183,7 @@
     <!-- Navigation Header -->
     <header class="dashboard-nav">
         <div>
-            <span style="font-weight: 700; font-size: 16px; color: var(--accent);">CloudVault</span>
+            <span style="font-weight: 700; font-size: 16px; color: #EF4444;">CloudVault</span>
             <span style="color: var(--text-secondary); margin-left: 8px; font-size: 13px;">Enterprise Backup & DR</span>
         </div>
         <div style="display: flex; align-items: center; gap: 16px;">
@@ -281,7 +281,7 @@
                                     <div style="font-size: 11px; color: var(--text-secondary);"><%= f.createdAt() %></div>
                                 </td>
                                 <td><%= String.format("%.2f KB", f.sizeBytes() / 1024.0) %></td>
-                                <td><code style="font-size: 11px; background: #F3F4F6; padding: 2px 4px; border-radius: 4px;"><%= f.md5Hex().substring(0, Math.min(12, f.md5Hex().length())) %>...</code></td>
+                                <td><code style="font-size: 11px; background: var(--bg-muted); padding: 2px 4px; border-radius: 4px;"><%= f.md5Hex().substring(0, Math.min(12, f.md5Hex().length())) %>...</code></td>
                                 <td>
                                     <% if (b2Job != null) { %>
                                         <span class="badge badge-<%= b2Job.status().name().toLowerCase() %>">
@@ -383,7 +383,7 @@
                                         <div style="font-size: 11px; color: var(--text-secondary);">\${f.createdAt || ''}</div>
                                     </td>
                                     <td>\${(f.sizeBytes / 1024).toFixed(2)} KB</td>
-                                    <td><code style="font-size: 11px; background: #F3F4F6; padding: 2px 4px; border-radius: 4px;">\${f.md5Hex ? f.md5Hex.substring(0, 12) + '...' : ''}</code></td>
+                                    <td><code style="font-size: 11px; background: var(--bg-muted); padding: 2px 4px; border-radius: 4px;">\${f.md5Hex ? f.md5Hex.substring(0, 12) + '...' : ''}</code></td>
                                     <td>\${renderBadge(b2Job)}</td>
                                     <td>\${renderBadge(driveJob)}</td>
                                     <td><span style="color: var(--text-secondary); font-size: 11px;">Active</span></td>

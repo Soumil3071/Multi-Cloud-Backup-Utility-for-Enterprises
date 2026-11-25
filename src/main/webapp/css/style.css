@@ -6,11 +6,12 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
-    --bg-page: #FAFBFC;
-    --bg-surface: #FFFFFF;
-    --text-primary: #1F2937;
-    --text-secondary: #6B7280;
-    --border-color: #E5E7EB;
+    --bg-page: #000000;
+    --bg-surface: #111111;
+    --bg-muted: #1A1A1A;
+    --text-primary: #F3F4F6;
+    --text-secondary: #9CA3AF;
+    --border-color: #2A2A2A;
     --accent: #2563EB;
     --accent-hover: #1D4ED8;
     

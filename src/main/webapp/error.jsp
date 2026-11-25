@@ -5,10 +5,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Application Error - CloudVault</title>
-    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/style.css">
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/style.css?v=2">
     <style>
         .error-card {
-            background: #FFFFFF;
+            background: var(--bg-surface);
             border: 1px solid var(--border-color);
             border-radius: var(--radius-card);
             box-shadow: var(--shadow-soft);
@@ -29,7 +29,7 @@
             margin-bottom: 24px;
         }
         .error-details {
-            background: #F9FAFB;
+            background: var(--bg-muted);
             border: 1px solid var(--border-color);
             border-radius: var(--radius-card);
             padding: 12px;
