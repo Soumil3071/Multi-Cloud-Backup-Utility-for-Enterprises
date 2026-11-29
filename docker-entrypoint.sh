@@ -22,9 +22,15 @@ fi
 if [ -n "$GOOGLE_CLIENT_SECRET_B64" ]; then
   echo "$GOOGLE_CLIENT_SECRET_B64" | base64 -d > "$GOOGLE_CLIENT_SECRET_PATH"
 fi
-# Only seed the token if none exists yet, so a refreshed token on the volume isn't overwritten.
-if [ -n "$GOOGLE_STORED_CREDENTIAL_B64" ] && [ ! -f "$GOOGLE_TOKENS_DIR/StoredCredential" ]; then
-  echo "$GOOGLE_STORED_CREDENTIAL_B64" | base64 -d > "$GOOGLE_TOKENS_DIR/StoredCredential"
+# Replace the token on the volume whenever the env var holds a different one (e.g. switching Drive accounts).
+if [ -n "$GOOGLE_STORED_CREDENTIAL_B64" ]; then
+  echo "$GOOGLE_STORED_CREDENTIAL_B64" | base64 -d > /tmp/StoredCredential
+  if ! cmp -s /tmp/StoredCredential "$GOOGLE_TOKENS_DIR/StoredCredential" 2>/dev/null; then
+    echo "Applying Google Drive token from GOOGLE_STORED_CREDENTIAL_B64"
+    mv /tmp/StoredCredential "$GOOGLE_TOKENS_DIR/StoredCredential"
+  else
+    rm -f /tmp/StoredCredential
+  fi
 fi
 
 exec "$@"
