@@ -4,8 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Application Error - CloudVault</title>
-    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/style.css?v=2">
+    <title>Application Error - Multi-Cloud Backup Utility</title>
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/style.css?v=3">
     <style>
         .error-card {
             background: var(--bg-surface);
@@ -47,7 +47,7 @@
 <body>
     <div class="auth-container">
         <div class="error-card">
-            <div class="error-code">
+            <div class="error-code-big error-code-danger">
                 <%= (response.getStatus() != 0) ? response.getStatus() : 500 %>
             </div>
             <h2 style="font-size: 20px; font-weight: 600; margin-bottom: 8px;">An unexpected error occurred</h2>

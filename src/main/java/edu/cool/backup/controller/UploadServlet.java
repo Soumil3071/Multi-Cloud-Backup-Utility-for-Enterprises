@@ -129,7 +129,8 @@ public class UploadServlet extends HttpServlet {
     private void handleError(HttpServletRequest req, HttpServletResponse resp, String errorMsg)
             throws ServletException, IOException {
         req.setAttribute("errorMessage", errorMsg);
-        req.getRequestDispatcher("/dashboard.jsp").forward(req, resp);
+        // Forward through DashboardServlet so the file list and stats are loaded with the error.
+        req.getRequestDispatcher("/dashboard").forward(req, resp);
     }
 }
 

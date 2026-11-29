@@ -29,173 +29,38 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - Multi-Cloud Backup & Recovery</title>
-    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/style.css?v=2">
-    <style>
-        .dashboard-nav {
-            background: var(--bg-surface);
-            border-bottom: 1px solid var(--border-color);
-            padding: 14px 28px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .dashboard-container {
-            max-width: 1200px;
-            margin: 32px auto;
-            padding: 0 20px;
-        }
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 16px;
-            margin-bottom: 28px;
-        }
-        .stat-card {
-            background: var(--bg-surface);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-card);
-            padding: 20px;
-            box-shadow: var(--shadow-soft);
-        }
-        .stat-label {
-            font-size: 13px;
-            color: var(--text-secondary);
-            font-weight: 500;
-            margin-bottom: 6px;
-        }
-        .stat-value {
-            font-size: 26px;
-            font-weight: 700;
-            color: var(--text-primary);
-        }
-        .upload-section {
-            background: var(--bg-surface);
-            border: 1px dashed var(--border-color);
-            border-radius: var(--radius-card);
-            padding: 24px;
-            margin-bottom: 28px;
-            text-align: center;
-        }
-        .table-card {
-            background: var(--bg-surface);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-card);
-            box-shadow: var(--shadow-soft);
-            overflow: hidden;
-        }
-        .table-header {
-            padding: 16px 20px;
-            border-bottom: 1px solid var(--border-color);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            text-align: left;
-            font-size: 13px;
-        }
-        th {
-            background: var(--bg-muted);
-            padding: 12px 18px;
-            font-weight: 600;
-            color: var(--text-secondary);
-            border-bottom: 1px solid var(--border-color);
-        }
-        td {
-            padding: 14px 18px;
-            border-bottom: 1px solid var(--border-color);
-            vertical-align: middle;
-        }
-        tr:last-child td {
-            border-bottom: none;
-        }
-        .badge {
-            display: inline-flex;
-            align-items: center;
-            padding: 3px 8px;
-            border-radius: 12px;
-            font-size: 11px;
-            font-weight: 600;
-            margin-right: 4px;
-        }
-        .badge-dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            margin-right: 5px;
-        }
-        .badge-success { background: var(--badge-success-bg); color: var(--badge-success-text); }
-        .badge-success .badge-dot { background: var(--badge-success-dot); }
-        .badge-pending { background: var(--badge-pending-bg); color: var(--badge-pending-text); }
-        .badge-pending .badge-dot { background: var(--badge-pending-dot); }
-        .badge-failed { background: var(--badge-failed-bg); color: var(--badge-failed-text); }
-        .badge-failed .badge-dot { background: var(--badge-failed-dot); }
-        .action-btn {
-            padding: 6px 12px;
-            font-size: 12px;
-            font-weight: 500;
-            border-radius: var(--radius-btn);
-            cursor: pointer;
-            text-decoration: none;
-            display: inline-block;
-            border: 1px solid var(--border-color);
-            background: var(--bg-surface);
-            color: var(--text-primary);
-            transition: all 0.15s ease;
-        }
-        .action-btn:hover {
-            background: var(--bg-muted);
-        }
-        .action-btn-primary {
-            background: var(--accent);
-            color: #FFFFFF;
-            border-color: var(--accent);
-        }
-        .action-btn-primary:hover {
-            background: var(--accent-hover);
-        }
-        .live-indicator {
-            display: inline-flex;
-            align-items: center;
-            font-size: 12px;
-            color: var(--text-secondary);
-        }
-        .pulsing-dot {
-            width: 8px;
-            height: 8px;
-            background: #10B981;
-            border-radius: 50%;
-            margin-right: 6px;
-            animation: pulse 2s infinite;
-        }
-        @keyframes pulse {
-            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
-            70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
-            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
-        }
-    </style>
+    <title>Dashboard - Multi-Cloud Backup Utility</title>
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/style.css?v=3">
 </head>
 <body>
 
     <!-- Navigation Header -->
     <header class="dashboard-nav">
-        <div>
-            <span style="font-weight: 700; font-size: 16px; color: #EF4444;">CloudVault</span>
-            <span style="color: var(--text-secondary); margin-left: 8px; font-size: 13px;">Enterprise Backup & DR</span>
-        </div>
-        <div style="display: flex; align-items: center; gap: 16px;">
-            <div class="live-indicator">
-                <span class="pulsing-dot"></span> Auto-sync active (5s poll)
+        <div class="nav-brand">
+            <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><path d="m9.5 14 2 2 3.5-3.5"/></svg></span>
+            <div>
+                <span class="nav-brand-name">Multi-Cloud Backup Utility</span>
+                <span class="nav-brand-tag">Enterprise Backup &amp; Disaster Recovery</span>
             </div>
-            <span style="font-size: 13px; color: var(--text-secondary);">Logged in as <b><%= currentUser.fullName() %></b></span>
-            <a href="<%= request.getContextPath() %>/logout" class="action-btn" style="color: #DC2626;">Sign Out</a>
+        </div>
+        <div class="nav-actions">
+            <div class="live-indicator">
+                <span class="pulsing-dot"></span> Auto-sync active
+            </div>
+            <span class="user-chip">
+                <span class="avatar"><%= (currentUser.fullName() != null && !currentUser.fullName().isBlank()) ? currentUser.fullName().trim().substring(0, 1).toUpperCase() : "U" %></span>
+                <span class="user-name">Signed in as <b><%= currentUser.fullName() %></b></span>
+            </span>
+            <a href="<%= request.getContextPath() %>/logout" class="action-btn action-btn-danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg> Sign Out</a>
         </div>
     </header>
 
     <main class="dashboard-container">
+
+        <div class="page-header">
+            <h1 class="page-title">Dashboard</h1>
+            <p class="page-subtitle">Monitor replication health and restore files from any provider.</p>
+        </div>
 
         <% if (errorMsg != null) { %>
             <div class="alert alert-error"><%= errorMsg %></div>
@@ -204,45 +69,58 @@
             <div class="alert alert-success">File staged successfully. Cloud synchronization in progress.</div>
         <% } %>
 
-        <!-- Metrics Overview (Section 11) -->
+        <!-- Metrics Overview -->
         <section class="stats-grid">
-            <div class="stat-card">
-                <div class="stat-label">Total Backed-Up Files</div>
-                <div class="stat-value" id="stat-total"><%= (totalFiles != null) ? totalFiles : 0 %></div>
+            <div class="card stat-card">
+                <span class="stat-icon stat-icon-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg></span>
+                <div>
+                    <div class="stat-label">Total Backed-Up Files</div>
+                    <div class="stat-value" id="stat-total"><%= (totalFiles != null) ? totalFiles : 0 %></div>
+                </div>
             </div>
-            <div class="stat-card">
-                <div class="stat-label">Fully Replicated (Dual-Cloud)</div>
-                <div class="stat-value" style="color: #16A34A;" id="stat-healthy"><%= (healthyCount != null) ? healthyCount : 0 %></div>
+            <div class="card stat-card">
+                <span class="stat-icon stat-icon-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span>
+                <div>
+                    <div class="stat-label">Fully Replicated (Dual-Cloud)</div>
+                    <div class="stat-value stat-value-green" id="stat-healthy"><%= (healthyCount != null) ? healthyCount : 0 %></div>
+                </div>
             </div>
-            <div class="stat-card">
-                <div class="stat-label">Backblaze B2 Nodes Active</div>
-                <div class="stat-value" id="stat-b2"><%= (b2Healthy != null) ? b2Healthy : 0 %></div>
+            <div class="card stat-card">
+                <span class="stat-icon stat-icon-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg></span>
+                <div>
+                    <div class="stat-label">Backblaze B2 Copies</div>
+                    <div class="stat-value" id="stat-b2"><%= (b2Healthy != null) ? b2Healthy : 0 %></div>
+                </div>
             </div>
-            <div class="stat-card">
-                <div class="stat-label">Google Drive Nodes Active</div>
-                <div class="stat-value" id="stat-drive"><%= (driveHealthy != null) ? driveHealthy : 0 %></div>
+            <div class="card stat-card">
+                <span class="stat-icon stat-icon-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l6 10-4 7H6l-4-7Z"/><path d="m8 3 8 17"/><path d="M2 13h20"/></svg></span>
+                <div>
+                    <div class="stat-label">Google Drive Copies</div>
+                    <div class="stat-value" id="stat-drive"><%= (driveHealthy != null) ? driveHealthy : 0 %></div>
+                </div>
             </div>
         </section>
 
         <!-- Upload Form -->
-        <section class="upload-section">
-            <h3 style="margin-bottom: 8px; font-weight: 600;">Upload New Backup File</h3>
-            <p style="color: var(--text-secondary); font-size: 13px; margin-bottom: 16px;">
-                Files are staged locally, verified with MD5 checksums, and asynchronously replicated to both Backblaze B2 and Google Drive.
-            </p>
-            <form action="<%= request.getContextPath() %>/upload" method="post" enctype="multipart/form-data" style="display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap;">
-                <input type="file" name="file" required class="form-input" style="max-width: 320px;">
-                <button type="submit" class="action-btn action-btn-primary" style="padding: 9px 18px;">Start Multi-Cloud Backup</button>
+        <section class="card upload-section">
+            <span class="upload-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 13v8"/><path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/><path d="m8 17 4-4 4 4"/></svg></span>
+            <div class="upload-copy">
+                <h3>Upload New Backup File</h3>
+                <p>Files are staged locally, verified with MD5 checksums, and replicated to both Backblaze B2 and Google Drive.</p>
+            </div>
+            <form action="<%= request.getContextPath() %>/upload" method="post" enctype="multipart/form-data" class="upload-form">
+                <input type="file" name="file" required class="form-input">
+                <button type="submit" class="action-btn action-btn-primary">Start Multi-Cloud Backup</button>
             </form>
         </section>
 
         <!-- Files & Disaster Recovery Table -->
-        <section class="table-card">
+        <section class="card table-card">
             <div class="table-header">
-                <h3 style="font-size: 15px; font-weight: 600;">Tracked Files & Provider Status</h3>
-                <span style="font-size: 12px; color: var(--text-secondary);">Last updated: <span id="last-refresh-time">just now</span></span>
+                <h3>Tracked Files &amp; Provider Status</h3>
+                <span class="table-meta">Last updated: <span id="last-refresh-time">just now</span></span>
             </div>
-            <div style="overflow-x: auto;">
+            <div class="table-scroll">
                 <table>
                     <thead>
                         <tr>
@@ -258,7 +136,7 @@
                     <tbody id="files-tbody">
                         <% if (files == null || files.isEmpty()) { %>
                             <tr id="empty-row">
-                                <td colspan="7" style="text-align: center; color: var(--text-secondary); padding: 32px;">
+                                <td colspan="7" class="empty-state">
                                     No backup files found. Upload a file above or place files in your watched folder to begin.
                                 </td>
                             </tr>
@@ -277,21 +155,26 @@
                         %>
                             <tr id="file-row-<%= f.fileId() %>">
                                 <td>
-                                    <b><%= f.originalName() %></b>
-                                    <div style="font-size: 11px; color: var(--text-secondary);"><%= f.createdAt() %></div>
+                                    <div class="file-cell">
+                                        <span class="file-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg></span>
+                                        <div>
+                                            <div class="file-name"><%= f.originalName() %></div>
+                                            <div class="file-date"><%= f.createdAt() %></div>
+                                        </div>
+                                    </div>
                                 </td>
                                 <td><%= String.format("%.2f KB", f.sizeBytes() / 1024.0) %></td>
-                                <td><code style="font-size: 11px; background: var(--bg-muted); padding: 2px 4px; border-radius: 4px;"><%= f.md5Hex().substring(0, Math.min(12, f.md5Hex().length())) %>...</code></td>
+                                <td><code class="hash-pill"><%= f.md5Hex().substring(0, Math.min(12, f.md5Hex().length())) %>...</code></td>
                                 <td>
                                     <% if (b2Job != null) { %>
                                         <span class="badge badge-<%= b2Job.status().name().toLowerCase() %>">
                                             <span class="badge-dot"></span> <%= b2Job.status().name() %>
                                         </span>
                                         <% if (b2Job.status() == SyncJob.SyncStatus.FAILED) { %>
-                                            <button data-job-id="<%= b2Job.jobId() %>" onclick="retryJob(this.dataset.jobId)" class="action-btn" style="font-size: 10px; padding: 2px 6px;">Retry</button>
+                                            <button data-job-id="<%= b2Job.jobId() %>" onclick="retryJob(this.dataset.jobId)" class="action-btn action-btn-sm">Retry</button>
                                         <% } %>
                                     <% } else { %>
-                                        <span class="badge badge-pending">PENDING</span>
+                                        <span class="badge badge-pending"><span class="badge-dot"></span> PENDING</span>
                                     <% } %>
                                 </td>
                                 <td>
@@ -300,28 +183,27 @@
                                             <span class="badge-dot"></span> <%= driveJob.status().name() %>
                                         </span>
                                         <% if (driveJob.status() == SyncJob.SyncStatus.FAILED) { %>
-                                            <button data-job-id="<%= driveJob.jobId() %>" onclick="retryJob(this.dataset.jobId)" class="action-btn" style="font-size: 10px; padding: 2px 6px;">Retry</button>
+                                            <button data-job-id="<%= driveJob.jobId() %>" onclick="retryJob(this.dataset.jobId)" class="action-btn action-btn-sm">Retry</button>
                                         <% } %>
                                     <% } else { %>
-                                        <span class="badge badge-pending">PENDING</span>
+                                        <span class="badge badge-pending"><span class="badge-dot"></span> PENDING</span>
                                     <% } %>
                                 </td>
                                 <td>
                                     <% if (logs != null && !logs.isEmpty()) {
                                         RestoreLog lastLog = logs.get(0);
                                     %>
-                                        <span style="font-size: 11px;">
+                                        <span class="audit">
                                             Outcome: <b><%= lastLog.outcome() %></b><br>
                                             Provider: <%= lastLog.provider() %>
-                                            <%= lastLog.usedFallback() ? "<span style='color:#D97706;'>(Fallback)</span>" : "" %>
+                                            <%= lastLog.usedFallback() ? "<span class='audit-fallback'>(Fallback)</span>" : "" %>
                                         </span>
                                     <% } else { %>
-                                        <span style="color: var(--text-secondary); font-size: 11px;">No restore requested</span>
+                                        <span class="muted-sm">No restore requested</span>
                                     <% } %>
                                 </td>
                                 <td>
-                                    <a href="<%= request.getContextPath() %>/restore?fileId=<%= f.fileId() %>" class="action-btn action-btn-primary" style="font-size: 12px; padding: 5px 10px;">
-                                        Restore File
+                                    <a href="<%= request.getContextPath() %>/restore?fileId=<%= f.fileId() %>" class="action-btn action-btn-primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg> Restore File
                                     </a>
                                 </td>
                             </tr>
@@ -372,24 +254,28 @@
                             function renderBadge(job) {
                                 if (!job) return '<span class="badge badge-pending"><span class="badge-dot"></span> PENDING</span>';
                                 let statusLower = job.status.toLowerCase();
-                                let btn = job.status === 'FAILED' ? ` <button onclick="retryJob(\${job.jobId})" class="action-btn" style="font-size: 10px; padding: 2px 6px;">Retry</button>` : '';
+                                let btn = job.status === 'FAILED' ? ` <button onclick="retryJob(\${job.jobId})" class="action-btn action-btn-sm">Retry</button>` : '';
                                 return `<span class="badge badge-\${statusLower}"><span class="badge-dot"></span> \${job.status}</span>\${btn}`;
                             }
 
                             html += `
                                 <tr id="file-row-\${f.fileId}">
                                     <td>
-                                        <b>\${escapeHtml(f.originalName)}</b>
-                                        <div style="font-size: 11px; color: var(--text-secondary);">\${f.createdAt || ''}</div>
-                                    </td>
+                                    <div class="file-cell">
+                                        <span class="file-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg></span>
+                                        <div>
+                                            <div class="file-name">\${escapeHtml(f.originalName)}</div>
+                                            <div class="file-date">\${f.createdAt || ''}</div>
+                                        </div>
+                                    </div>
+                                </td>
                                     <td>\${(f.sizeBytes / 1024).toFixed(2)} KB</td>
-                                    <td><code style="font-size: 11px; background: var(--bg-muted); padding: 2px 4px; border-radius: 4px;">\${f.md5Hex ? f.md5Hex.substring(0, 12) + '...' : ''}</code></td>
+                                    <td><code class="hash-pill">\${f.md5Hex ? f.md5Hex.substring(0, 12) + '...' : ''}</code></td>
                                     <td>\${renderBadge(b2Job)}</td>
                                     <td>\${renderBadge(driveJob)}</td>
-                                    <td><span style="color: var(--text-secondary); font-size: 11px;">Active</span></td>
+                                    <td><span class="muted-sm">Active</span></td>
                                     <td>
-                                        <a href="<%= request.getContextPath() %>/restore?fileId=\${f.fileId}" class="action-btn action-btn-primary" style="font-size: 12px; padding: 5px 10px;">
-                                            Restore File
+                                        <a href="<%= request.getContextPath() %>/restore?fileId=\${f.fileId}" class="action-btn action-btn-primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg> Restore File
                                         </a>
                                     </td>
                                 </tr>

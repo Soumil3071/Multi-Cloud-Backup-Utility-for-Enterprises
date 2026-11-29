@@ -4,15 +4,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Create Account - Multi-Cloud Backup</title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css?v=2">
+    <title>Create Account - Multi-Cloud Backup Utility</title>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css?v=3">
 </head>
 <body>
 <div class="auth-container">
     <div class="auth-card">
         <div class="brand-header">
-            <h1 class="brand-title">Create Account</h1>
-            <p class="brand-subtitle">Set up your multi-cloud backup workspace</p>
+            <span class="brand-mark brand-mark-lg" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><path d="m9.5 14 2 2 3.5-3.5"/></svg></span>
+            <h1 class="brand-title">Multi-Cloud Backup Utility</h1>
+            <p class="brand-subtitle">Create an account to start protecting your files</p>
         </div>
 
         <% if (request.getAttribute("errorMessage") != null) { %>
@@ -55,6 +56,7 @@
             Already have an account? <a href="${pageContext.request.contextPath}/login">Sign in</a>
         </div>
     </div>
+    <p class="auth-tagline">MD5-verified replication across Backblaze B2 &amp; Google Drive</p>
 </div>
 </body>
 </html>

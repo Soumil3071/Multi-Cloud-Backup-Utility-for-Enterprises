@@ -46,6 +46,15 @@ public class DashboardServlet extends HttpServlet {
         this.restoreLogDAO = restoreLogDAO;
     }
 
+    /**
+     * Handles forwards from POST endpoints (e.g. UploadServlet validation errors) so the
+     * dashboard still renders the user's files alongside the error banner.
+     */
+    @Override
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        doGet(req, resp);
+    }
+
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         HttpSession session = req.getSession(false);

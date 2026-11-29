@@ -5,7 +5,7 @@
                              https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
          version="6.0">
 
-    <display-name>Multi-Cloud Backup and Disaster Recovery Tool</display-name>
+    <display-name>Multi-Cloud Backup Utility</display-name>
 
     <!-- Session Management -->
     <session-config>
