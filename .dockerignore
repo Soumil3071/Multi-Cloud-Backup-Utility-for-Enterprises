@@ -1,0 +1,11 @@
+target/
+staging/
+tokens/
+logs/
+client_secret*.json
+src/main/resources/config.properties
+*.pdf
+*.md
+.git/
+.idea/
+.vscode/

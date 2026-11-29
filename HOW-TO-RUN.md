@@ -168,3 +168,44 @@ click this for reauthor: http://localhost:8080/
 3. **Upload a Backup**: Select any test file (PDF, TXT, PNG, CSV under 20MB) and click **Start Multi-Cloud Backup**.
 4. **Live Polling**: The file appears with status badges that automatically update every 5 seconds to green `SUCCESS` as Backblaze B2 and Google Drive replication completes.
 5. **Disaster Recovery**: Click the **Restore File** button next to any file to test streaming download and MD5 integrity verification.
+
+---
+
+## Method 4: Deploy to Railway (Cloud Hosting)
+
+The repo ships a multi-stage `Dockerfile` (Maven build → Tomcat 10.1/JDK 17), `docker-entrypoint.sh` and `railway.json`. No `config.properties`, `client_secret.json` or `tokens/` are baked into the image; everything comes from environment variables.
+
+### 1. Create the project
+- **Dashboard:** New Project → *Deploy from GitHub repo* → pick this repo. Railway detects `railway.json` and builds the Dockerfile.
+- **CLI:** `railway login` → `railway init` → `railway up`.
+
+### 2. Add MySQL
+In the project, *+ Create → Database → MySQL*. Then on the app service, add these variable references (the entrypoint turns them into `DB_URL`/`DB_USER`/`DB_PASSWORD`):
+
+```
+MYSQLHOST=${{MySQL.MYSQLHOST}}
+MYSQLPORT=${{MySQL.MYSQLPORT}}
+MYSQLUSER=${{MySQL.MYSQLUSER}}
+MYSQLPASSWORD=${{MySQL.MYSQLPASSWORD}}
+MYSQLDATABASE=${{MySQL.MYSQLDATABASE}}
+```
+The schema is created automatically on first start.
+
+### 3. Add app secrets (service → Variables)
+```
+B2_ENDPOINT, B2_REGION, B2_KEY_ID, B2_APP_KEY, B2_BUCKET, DRIVE_FOLDER_ID
+GOOGLE_CLIENT_SECRET_B64      # base64 of client_secret.json
+GOOGLE_STORED_CREDENTIAL_B64  # base64 of tokens/StoredCredential
+```
+Google's browser consent flow cannot run on a server, so authorize locally first (`reauthorize-drive.bat`), then encode the two files in PowerShell:
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("client_secret.json"))
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("tokens\StoredCredential"))
+```
+
+### 4. Add a volume and a domain
+- Service → *Settings → Volumes*: mount a volume at **`/data`**. Staged uploads and the refreshed Drive token live there and survive redeploys.
+- Service → *Settings → Networking → Generate Domain*. Railway injects `$PORT`; the entrypoint binds Tomcat to it.
+
+> [!NOTE]
+> `LocalFolderWatcher` watches `/data/staging` on the server, not a folder on your PC, so in the cloud, backups are triggered through the web upload form.
