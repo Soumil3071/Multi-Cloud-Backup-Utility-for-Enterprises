@@ -1,10 +1,7 @@
 -- ===================================================================
 -- Multi-Cloud Backup & Disaster Recovery Tool Database Schema
--- Section 7: Database design (full SQL)
+-- Run against the database selected by the application's JDBC URL.
 -- ===================================================================
-
-CREATE DATABASE IF NOT EXISTS multicloud_backup CHARACTER SET utf8mb4;
-USE multicloud_backup;
 
 -- 1. Users Table (Stores user credentials; password hashes only)
 CREATE TABLE IF NOT EXISTS users (

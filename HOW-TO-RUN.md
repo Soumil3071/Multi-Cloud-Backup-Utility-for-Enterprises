@@ -189,7 +189,7 @@ MYSQLUSER=${{MySQL.MYSQLUSER}}
 MYSQLPASSWORD=${{MySQL.MYSQLPASSWORD}}
 MYSQLDATABASE=${{MySQL.MYSQLDATABASE}}
 ```
-The schema is created automatically on first start.
+The app creates and upgrades its tables in the database selected by `MYSQLDATABASE` (or by `DB_URL` if set explicitly). The MySQL service provisions that database before the app starts.
 
 ### 3. Add app secrets (service → Variables)
 ```

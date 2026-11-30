@@ -25,13 +25,8 @@ class Phase2DatabaseTest {
     private static final Logger log = LoggerFactory.getLogger(Phase2DatabaseTest.class);
 
     @BeforeAll
-    static void setUp() {
-        // Initialize connection and schema
-        try {
-            DbConnectionManager.initSchema();
-        } catch (Exception e) {
-            log.error("Could not initialize schema in @BeforeAll: {}", e.getMessage());
-        }
+    static void setUp() throws SQLException {
+        DbConnectionManager.initSchema();
     }
 
     @AfterAll
@@ -51,14 +46,15 @@ class Phase2DatabaseTest {
     }
 
     @Test
-    @DisplayName("Verify all 5 tables from Section 7 exist in MySQL")
-    void testAllFiveTablesExist() throws SQLException {
+    @DisplayName("Verify backup tables exist in the configured MySQL database")
+    void testAllTablesExist() throws SQLException {
         Set<String> expectedTables = Set.of(
                 "users",
                 "watched_folders",
                 "backup_files",
                 "sync_jobs",
-                "restore_log"
+                "restore_log",
+                "backup_removals"
         );
 
         Set<String> actualTables = new HashSet<>();
@@ -66,14 +62,14 @@ class Phase2DatabaseTest {
         try (Connection conn = DbConnectionManager.getConnection();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(
-                     "SELECT table_name FROM information_schema.tables WHERE table_schema = 'multicloud_backup'")) {
+                     "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()")) {
 
             while (rs.next()) {
                 actualTables.add(rs.getString("table_name").toLowerCase());
             }
         }
 
-        log.info("Found tables in multicloud_backup: {}", actualTables);
+        log.info("Found tables in the configured database: {}", actualTables);
 
         for (String expected : expectedTables) {
             assertTrue(actualTables.contains(expected),
