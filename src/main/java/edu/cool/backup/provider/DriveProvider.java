@@ -2,6 +2,7 @@ package edu.cool.backup.provider;
 
 import com.google.api.client.auth.oauth2.Credential;
 import com.google.api.client.googleapis.javanet.GoogleNetHttpTransport;
+import com.google.api.client.googleapis.json.GoogleJsonResponseException;
 import com.google.api.client.http.FileContent;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.gson.GsonFactory;
@@ -19,6 +20,8 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.security.GeneralSecurityException;
 import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 /**
  * Storage adapter for Google Drive using Google Drive API v3.
@@ -142,10 +145,42 @@ public class DriveProvider implements CloudProvider {
         try {
             driveService.files().delete(remoteId).execute();
             log.info("Google Drive delete succeeded for file ID '{}'", remoteId);
+        } catch (GoogleJsonResponseException e) {
+            if (e.getStatusCode() != 404) {
+                throw new ProviderSyncException(name(), "deleting file ID '" + remoteId + "'", e);
+            }
         } catch (IOException e) {
             log.error("Google Drive delete failed for file ID '{}': {}", remoteId, e.getMessage());
             throw new ProviderSyncException(name(), "deleting file ID '" + remoteId + "'", e);
         }
+    }
+
+    @Override
+    public void deleteBackup(String storedName, String remoteId) throws ProviderSyncException {
+        Set<String> ids = new LinkedHashSet<>();
+        if (remoteId != null) ids.add(remoteId);
+        String name = storedName.replace("\\", "\\\\").replace("'", "\\'");
+        try {
+            var list = driveService.files().list()
+                    .setQ("name = '" + name + "' and mimeType != 'application/vnd.google-apps.folder'")
+                    .setSpaces("drive")
+                    .setFields("nextPageToken,incompleteSearch,files(id,name)");
+            String pageToken = null;
+            do {
+                var page = list.setPageToken(pageToken).execute();
+                if (Boolean.TRUE.equals(page.getIncompleteSearch())) {
+                    throw new ProviderSyncException(name(), "listing copies for removal");
+                }
+                if (page.getFiles() != null) {
+                    page.getFiles().stream().filter(file -> storedName.equals(file.getName()))
+                            .forEach(file -> ids.add(file.getId()));
+                }
+                pageToken = page.getNextPageToken();
+            } while (pageToken != null);
+        } catch (IOException e) {
+            throw new ProviderSyncException(name(), "listing copies for removal", e);
+        }
+        for (String id : ids) delete(id);
     }
 
     @Override

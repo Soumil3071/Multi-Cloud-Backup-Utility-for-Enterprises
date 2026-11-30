@@ -18,6 +18,7 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Set;
 
 /**
  * REST-like Status API serving JSON responses for frontend auto-polling (Section 11.4).
@@ -62,6 +63,7 @@ public class StatusApiServlet extends HttpServlet {
 
         try {
             List<BackupFile> userFiles = backupFileDAO.findByUserId(user.userId());
+            Set<Integer> removalIds = backupFileDAO.findRemovalIds(user.userId());
 
             int totalFiles = userFiles.size();
             int healthyFiles = 0;
@@ -72,6 +74,7 @@ public class StatusApiServlet extends HttpServlet {
 
             for (int i = 0; i < userFiles.size(); i++) {
                 BackupFile file = userFiles.get(i);
+                boolean removalPending = removalIds.contains(file.fileId());
                 List<SyncJob> jobs = syncJobDAO.findByFileId(file.fileId());
 
                 boolean b2Ok = false;
@@ -80,11 +83,11 @@ public class StatusApiServlet extends HttpServlet {
 
                 for (int j = 0; j < jobs.size(); j++) {
                     SyncJob job = jobs.get(j);
-                    if ("B2".equalsIgnoreCase(job.provider()) && job.status() == SyncJob.SyncStatus.SUCCESS) {
+                    if (!removalPending && "B2".equalsIgnoreCase(job.provider()) && job.status() == SyncJob.SyncStatus.SUCCESS) {
                         b2Ok = true;
                         b2SuccessCount++;
                     }
-                    if ("GOOGLE_DRIVE".equalsIgnoreCase(job.provider()) && job.status() == SyncJob.SyncStatus.SUCCESS) {
+                    if (!removalPending && "GOOGLE_DRIVE".equalsIgnoreCase(job.provider()) && job.status() == SyncJob.SyncStatus.SUCCESS) {
                         driveOk = true;
                         driveSuccessCount++;
                     }
@@ -120,6 +123,7 @@ public class StatusApiServlet extends HttpServlet {
                         .append("\"stagingPath\":").append(escapeJson(file.stagingPath())).append(",")
                         .append("\"createdAt\":").append(escapeJson(file.createdAt() != null ? file.createdAt().toString() : null)).append(",")
                         .append("\"isHealthy\":").append(b2Ok && driveOk).append(",")
+                        .append("\"removalPending\":").append(removalPending).append(",")
                         .append("\"jobs\":").append(jobsJson)
                         .append("}");
             }
@@ -179,7 +183,11 @@ public class StatusApiServlet extends HttpServlet {
                 return;
             }
 
-            syncJobDAO.resetJobForManualRetry(jobId);
+            if (!syncJobDAO.resetJobForManualRetry(jobId)) {
+                resp.setStatus(HttpServletResponse.SC_CONFLICT);
+                resp.getWriter().write("{\"error\": \"This transfer is no longer eligible for retry.\"}");
+                return;
+            }
             log.info("User #{} manually requested retry for job #{}", user.userId(), jobId);
 
             resp.setStatus(HttpServletResponse.SC_OK);

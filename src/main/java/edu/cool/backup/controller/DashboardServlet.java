@@ -21,6 +21,7 @@ import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Controller for the main application dashboard (Section 11).
@@ -66,6 +67,7 @@ public class DashboardServlet extends HttpServlet {
 
         try {
             List<BackupFile> files = backupFileDAO.findByUserId(user.userId());
+            Set<Integer> removalIds = backupFileDAO.findRemovalIds(user.userId());
             Map<Integer, List<SyncJob>> jobsByFileId = new HashMap<>();
             Map<Integer, List<RestoreLog>> logsByFileId = new HashMap<>();
 
@@ -80,15 +82,19 @@ public class DashboardServlet extends HttpServlet {
                 boolean b2Success = jobs.stream().anyMatch(j -> "B2".equalsIgnoreCase(j.provider()) && j.status() == SyncJob.SyncStatus.SUCCESS);
                 boolean driveSuccess = jobs.stream().anyMatch(j -> "GOOGLE_DRIVE".equalsIgnoreCase(j.provider()) && j.status() == SyncJob.SyncStatus.SUCCESS);
 
-                if (b2Success) b2Healthy++;
-                if (driveSuccess) driveHealthy++;
-                if (b2Success && driveSuccess) healthyCount++;
+                if (!removalIds.contains(f.fileId())) {
+                    if (b2Success) b2Healthy++;
+                    if (driveSuccess) driveHealthy++;
+                    if (b2Success && driveSuccess) healthyCount++;
+                }
 
                 List<RestoreLog> logs = restoreLogDAO.findByFileId(f.fileId());
                 logsByFileId.put(f.fileId(), logs);
             }
 
             req.setAttribute("files", files);
+            req.setAttribute("removalIds", removalIds);
+            req.setAttribute("removalToken", RemoveBackupServlet.removalToken(session));
             req.setAttribute("jobsByFileId", jobsByFileId);
             req.setAttribute("logsByFileId", logsByFileId);
             req.setAttribute("totalFiles", files.size());

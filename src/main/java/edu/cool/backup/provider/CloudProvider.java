@@ -48,6 +48,14 @@ public interface CloudProvider {
     void delete(String remoteId) throws ProviderSyncException;
 
     /**
+     * Removes copies created under the app's unique stored name, including upload retries.
+     * Providers that only support ID-based removal can use the recorded remote ID.
+     */
+    default void deleteBackup(String storedName, String remoteId) throws ProviderSyncException {
+        if (remoteId != null) delete(remoteId);
+    }
+
+    /**
      * Retrieves the file size in bytes directly from the cloud provider metadata.
      * Used as an essential baseline integrity check.
      *

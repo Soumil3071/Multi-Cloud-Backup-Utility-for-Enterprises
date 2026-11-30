@@ -1,11 +1,16 @@
 package edu.cool.backup.service;
 
+import edu.cool.backup.dao.BackupFileDAO;
+import edu.cool.backup.dao.SyncJobDAO;
+import edu.cool.backup.util.ConfigLoader;
 import edu.cool.backup.util.DbConnectionManager;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
 import jakarta.servlet.annotation.WebListener;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.nio.file.Path;
 
 /**
  * Starts the background sync workers with the web application.
@@ -24,6 +29,9 @@ public class BackgroundServicesListener implements ServletContextListener {
     public void contextInitialized(ServletContextEvent sce) {
         initSchemaWithRetry();
         orchestrator = new SyncOrchestrator();
+        sce.getServletContext().setAttribute(BackupRemovalService.class.getName(), new BackupRemovalService(
+                new BackupFileDAO(), new SyncJobDAO(), orchestrator.getProviders(),
+                Path.of(ConfigLoader.get("STAGING_DIR", "./staging"))));
         poller = new JobPoller(orchestrator);
         poller.start(2000);
         watchdog = new Watchdog();

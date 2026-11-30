@@ -8,6 +8,7 @@ import edu.cool.backup.provider.CloudProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
@@ -78,50 +79,36 @@ public class JobPoller implements Runnable, AutoCloseable {
         int claimedCount = 0;
 
         for (int jobId : candidateIds) {
-            // Section 9.4: Atomic claim via conditional UPDATE
-            boolean claimed = syncJobDAO.claimJob(jobId);
-            if (!claimed) {
-                // Another thread or server process won the race
-                continue;
-            }
-
-            claimedCount++;
-            log.info("JobPoller claimed job #{}", jobId);
-
-            Optional<SyncJob> jobOpt = syncJobDAO.findById(jobId);
-            if (jobOpt.isEmpty()) {
-                continue;
-            }
-
-            SyncJob job = jobOpt.get();
-            Optional<BackupFile> fileOpt = backupFileDAO.findById(job.fileId());
-            if (fileOpt.isEmpty()) {
-                log.error("BackupFile #{} not found for claimed job #{}", job.fileId(), jobId);
-                syncJobDAO.markFailed(job.fileId(), job.provider());
-                continue;
-            }
-
-            BackupFile file = fileOpt.get();
-            CloudProvider provider = orchestrator.getProviders().get(job.provider());
-
-            if (provider == null) {
-                log.error("Cloud provider '{}' not registered in orchestrator for job #{}", job.provider(), jobId);
-                syncJobDAO.markFailed(job.fileId(), job.provider());
-                continue;
-            }
-
-            // Execute sync
-            orchestrator.syncOne(provider, file);
-
-            // If all succeeded, delete staging copy
-            if (syncJobDAO.allSucceeded(file.fileId())) {
-                log.info("Both jobs complete for file #{}. Cleaning staging copy.", file.fileId());
-                file.deleteStagingCopy();
-                backupFileDAO.clearStagingPath(file.fileId());
+            Optional<SyncJob> job = syncJobDAO.findById(jobId);
+            if (job.isPresent() && backupFileDAO.tryWithFileLock(job.get().fileId(),
+                    conn -> processJob(conn, job.get())).orElse(false)) {
+                claimedCount++;
             }
         }
 
         return claimedCount;
+    }
+
+    private boolean processJob(Connection conn, SyncJob job) throws SQLException {
+        if (backupFileDAO.isRemovalPending(conn, job.fileId()) || !syncJobDAO.claimJob(job.jobId())) {
+            return false;
+        }
+
+        Optional<BackupFile> file = backupFileDAO.findById(conn, job.fileId());
+        CloudProvider provider = orchestrator.getProviders().get(job.provider());
+        if (file.isEmpty() || provider == null) {
+            log.error("File or provider '{}' unavailable for claimed job #{}", job.provider(), job.jobId());
+            syncJobDAO.markFailed(job.fileId(), job.provider());
+            return true;
+        }
+
+        orchestrator.syncOne(provider, file.get());
+        if (syncJobDAO.allSucceeded(job.fileId())) {
+            log.info("Both jobs complete for file #{}. Cleaning staging copy.", job.fileId());
+            file.get().deleteStagingCopy();
+            backupFileDAO.clearStagingPath(job.fileId());
+        }
+        return true;
     }
 
     @Override

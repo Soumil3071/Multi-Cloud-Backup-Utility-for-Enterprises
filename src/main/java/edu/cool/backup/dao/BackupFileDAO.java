@@ -7,8 +7,10 @@ import org.slf4j.LoggerFactory;
 
 import java.sql.*;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Data Access Object for backup_files metadata.
@@ -56,12 +58,16 @@ public class BackupFileDAO {
      * Retrieves a backup file record by primary key ID.
      */
     public Optional<BackupFile> findById(int fileId) throws SQLException {
+        try (Connection conn = DbConnectionManager.getConnection()) {
+            return findById(conn, fileId);
+        }
+    }
+
+    public Optional<BackupFile> findById(Connection conn, int fileId) throws SQLException {
         String sql = "SELECT file_id, user_id, original_name, stored_name, size_bytes, md5_hex, staging_path, created_at " +
                 "FROM backup_files WHERE file_id = ?";
 
-        try (Connection conn = DbConnectionManager.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, fileId);
 
             try (ResultSet rs = ps.executeQuery()) {
@@ -116,14 +122,90 @@ public class BackupFileDAO {
      * Deletes a backup file record (cascading deletes sync_jobs and restore_log).
      */
     public void delete(int fileId) throws SQLException {
-        String sql = "DELETE FROM backup_files WHERE file_id = ?";
+        try (Connection conn = DbConnectionManager.getConnection()) {
+            delete(conn, fileId);
+        }
+    }
 
-        try (Connection conn = DbConnectionManager.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
+    public void delete(Connection conn, int fileId) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement("DELETE FROM backup_files WHERE file_id = ?")) {
             ps.setInt(1, fileId);
             ps.executeUpdate();
             log.info("Deleted backup file #{}", fileId);
+        }
+    }
+
+    public Set<Integer> findRemovalIds(int userId) throws SQLException {
+        String sql = "SELECT r.file_id FROM backup_removals r JOIN backup_files f ON r.file_id = f.file_id WHERE f.user_id = ?";
+        try (Connection conn = DbConnectionManager.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                Set<Integer> ids = new HashSet<>();
+                while (rs.next()) ids.add(rs.getInt(1));
+                return ids;
+            }
+        }
+    }
+
+    public boolean isRemovalPending(Connection conn, int fileId) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement("SELECT 1 FROM backup_removals WHERE file_id = ?")) {
+            ps.setInt(1, fileId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
+    public boolean isRemovalPending(int fileId) throws SQLException {
+        try (Connection conn = DbConnectionManager.getConnection()) {
+            return isRemovalPending(conn, fileId);
+        }
+    }
+
+    public void beginRemoval(Connection conn, int fileId) throws SQLException {
+        String sql = "INSERT INTO backup_removals (file_id) VALUES (?) ON DUPLICATE KEY UPDATE file_id = file_id";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, fileId);
+            ps.executeUpdate();
+        }
+    }
+
+    @FunctionalInterface
+    public interface LockedOperation<T> {
+        T run(Connection conn) throws SQLException;
+    }
+
+    /**
+     * Serializes cloud uploads and removal for one file across workers and app instances.
+     * The connection stays open until the cloud operation finishes because MySQL owns the lock.
+     */
+    public <T> Optional<T> tryWithFileLock(int fileId, LockedOperation<T> operation) throws SQLException {
+        try (Connection conn = DbConnectionManager.getConnection()) {
+            if (!fileLockQuery(conn, "SELECT GET_LOCK(SHA2(CONCAT(DATABASE(), ':cloudvault:', ?), 256), 0)", fileId)) {
+                return Optional.empty();
+            }
+            try {
+                return Optional.of(operation.run(conn));
+            } finally {
+                try {
+                    if (!fileLockQuery(conn, "SELECT RELEASE_LOCK(SHA2(CONCAT(DATABASE(), ':cloudvault:', ?), 256))", fileId)) {
+                        throw new SQLException("Could not release the backup file lock");
+                    }
+                } catch (SQLException e) {
+                    conn.abort(Runnable::run);
+                    throw e;
+                }
+            }
+        }
+    }
+
+    private boolean fileLockQuery(Connection conn, String sql, int fileId) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, fileId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getInt(1) == 1;
+            }
         }
     }
 

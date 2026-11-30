@@ -14,6 +14,9 @@ import software.amazon.awssdk.services.s3.model.*;
 
 import java.io.File;
 import java.net.URI;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.regex.Pattern;
 
 /**
@@ -153,6 +156,30 @@ public class B2Provider implements CloudProvider, AutoCloseable {
         } catch (SdkException e) {
             log.error("B2 delete failed for key '{}': {}", remoteId, e.getMessage());
             throw new ProviderSyncException(name(), "deleting object '" + remoteId + "'", e);
+        }
+    }
+
+    @Override
+    public void deleteBackup(String storedName, String remoteId) throws ProviderSyncException {
+        String key = remoteId == null ? storedName : remoteId;
+        try {
+            List<String> versions = new ArrayList<>();
+            List<String> markers = new ArrayList<>();
+            for (var page : s3Client.listObjectVersionsPaginator(
+                    ListObjectVersionsRequest.builder().bucket(bucketName).prefix(key).build())) {
+                page.versions().stream().filter(version -> key.equals(version.key()))
+                        .map(ObjectVersion::versionId).forEach(versions::add);
+                page.deleteMarkers().stream().filter(marker -> key.equals(marker.key()))
+                        .map(DeleteMarkerEntry::versionId).forEach(markers::add);
+            }
+            Collections.reverse(versions);
+            versions.addAll(markers);
+            for (String versionId : versions) {
+                s3Client.deleteObject(DeleteObjectRequest.builder()
+                        .bucket(bucketName).key(key).versionId(versionId).build());
+            }
+        } catch (SdkException e) {
+            throw new ProviderSyncException(name(), "removing backup versions", e);
         }
     }
 

@@ -125,6 +125,17 @@ public class RestoreServlet extends HttpServlet {
             return;
         }
 
+        try {
+            if (backupFileDAO.isRemovalPending(fileId)) {
+                resp.sendError(HttpServletResponse.SC_CONFLICT, "This backup is pending removal.");
+                return;
+            }
+        } catch (SQLException e) {
+            log.error("Could not check removal status for backup #{}", fileId, e);
+            resp.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            return;
+        }
+
         File tempRestoreDir = new File(System.getProperty("java.io.tmpdir"), "multicloud_restores");
         tempRestoreDir.mkdirs();
         File restoredDest = new File(tempRestoreDir, "restore_" + System.currentTimeMillis() + "_" + file.originalName());

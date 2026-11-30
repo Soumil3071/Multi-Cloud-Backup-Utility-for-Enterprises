@@ -1,7 +1,7 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ page import="edu.cool.backup.model.User,edu.cool.backup.model.BackupFile,edu.cool.backup.model.SyncJob,edu.cool.backup.model.RestoreLog" %>
 <%@ page import="edu.cool.backup.service.FileValidator" %>
-<%@ page import="java.util.List,java.util.Map,java.util.Locale,java.util.Objects,java.util.stream.Collectors" %>
+<%@ page import="java.util.List,java.util.Map,java.util.Locale,java.util.Objects,java.util.Set,java.util.stream.Collectors" %>
 <%@ include file="/WEB-INF/html-escape.jspf" %>
 <%!
     private String fileSize(long bytes) {
@@ -23,11 +23,15 @@
     List<BackupFile> files = loadedFiles == null ? List.of() : loadedFiles;
     Map<Integer, List<SyncJob>> jobs = (Map<Integer, List<SyncJob>>) request.getAttribute("jobsByFileId");
     Map<Integer, List<RestoreLog>> audits = (Map<Integer, List<RestoreLog>>) request.getAttribute("logsByFileId");
+    Set<Integer> removalIds = (Set<Integer>) request.getAttribute("removalIds");
+    if (removalIds == null) removalIds = Set.of();
     int healthy = Objects.requireNonNullElse((Integer) request.getAttribute("healthyCount"), 0);
     int b2 = Objects.requireNonNullElse((Integer) request.getAttribute("b2Healthy"), 0);
     int drive = Objects.requireNonNullElse((Integer) request.getAttribute("driveHealthy"), 0);
-    long attention = jobs == null ? 0 : jobs.values().stream()
-            .filter(fileJobs -> fileJobs.stream().anyMatch(job -> job.status() == SyncJob.SyncStatus.FAILED))
+    Set<Integer> pendingRemovals = removalIds;
+    long attention = jobs == null ? 0 : jobs.entrySet().stream()
+            .filter(entry -> pendingRemovals.contains(entry.getKey())
+                    || entry.getValue().stream().anyMatch(job -> job.status() == SyncJob.SyncStatus.FAILED))
             .count();
     long logicalBytes = files.stream().mapToLong(BackupFile::sizeBytes).sum();
 
@@ -42,8 +46,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Backup Ledger | CloudVault</title>
-    <link rel="stylesheet" href="<%= context %>/css/style.css?v=4">
-    <script src="<%= context %>/js/dashboard.js?v=4" defer></script>
+    <link rel="stylesheet" href="<%= context %>/css/style.css?v=5">
+    <script src="<%= context %>/js/dashboard.js?v=5" defer></script>
 </head>
 <body>
 <main class="wrap">
@@ -56,6 +60,8 @@
         <div class="alert alert-error" role="alert"><%= html(error) %></div>
     <% } else if ("true".equals(request.getParameter("uploaded"))) { %>
         <div class="alert alert-success" role="status">File staged. Cloud synchronization is in progress.</div>
+    <% } else if ("true".equals(request.getParameter("removed"))) { %>
+        <div class="alert alert-success" role="status">Backup removed.</div>
     <% } %>
 
     <div class="app-panel" id="backup-ledger"
@@ -82,7 +88,7 @@
             <div class="ledger-cell">
                 <dt>Needs attention</dt>
                 <dd class="ledger-value<%= attention > 0 ? " text-danger" : "" %>"><%= attention %></dd>
-                <dd class="ledger-description">Files with a failed transfer</dd>
+                <dd class="ledger-description">Failed transfers or pending removals</dd>
             </div>
             <div class="ledger-cell">
                 <dt>Provider copies</dt>
@@ -118,6 +124,7 @@
                 <tbody id="dispatch-body">
                     <% for (BackupFile file : files) {
                         List<SyncJob> fileJobs = jobs.getOrDefault(file.fileId(), List.of());
+                        boolean removing = removalIds.contains(file.fileId());
                         SyncJob b2Job = null;
                         SyncJob driveJob = null;
                         for (SyncJob job : fileJobs) {
@@ -128,7 +135,7 @@
                         RestoreLog latest = logs.isEmpty() ? null : logs.get(0);
                         boolean b2Ready = b2Job != null && b2Job.status() == SyncJob.SyncStatus.SUCCESS;
                         boolean driveReady = driveJob != null && driveJob.status() == SyncJob.SyncStatus.SUCCESS;
-                        boolean failed = (b2Job != null && b2Job.status() == SyncJob.SyncStatus.FAILED)
+                        boolean failed = removing || (b2Job != null && b2Job.status() == SyncJob.SyncStatus.FAILED)
                                 || (driveJob != null && driveJob.status() == SyncJob.SyncStatus.FAILED);
                         String staging = file.hasStagingCopy() ? "Staged" : file.stagingPath() != null ? "Missing"
                                 : b2Ready && driveReady ? "Purged" : "Unavailable";
@@ -146,8 +153,8 @@
                             String provider = job != null && "B2".equalsIgnoreCase(job.provider()) ? "Backblaze B2" : "Google Drive";
                         %>
                         <td>
-                            <span class="chip chip-<%= status.name().toLowerCase(Locale.ROOT) %>"><%= label %></span>
-                            <% if (status == SyncJob.SyncStatus.FAILED) { %>
+                            <span class="chip chip-<%= removing ? "pending" : status.name().toLowerCase(Locale.ROOT) %>"><%= removing ? "Removal pending" : label %></span>
+                            <% if (!removing && status == SyncJob.SyncStatus.FAILED) { %>
                                 <button class="btn btn-secondary btn-sm retry-button" type="button"
                                         data-retry-job="<%= job.jobId() %>" aria-label="Retry <%= provider %> transfer for <%= html(file.originalName()) %>">Retry</button>
                             <% } %>
@@ -155,12 +162,16 @@
                         <% } %>
                         <td class="cell-mono<%= "Missing".equals(staging) ? " text-danger" : "" %>"><%= staging %></td>
                         <td class="recovery-cell">
-                            <% if (b2Ready || driveReady) { %>
-                                <a class="btn btn-secondary btn-sm" href="<%= context %>/restore?fileId=<%= file.fileId() %>"
-                                   aria-label="Restore <%= html(file.originalName()) %>">Restore</a>
-                            <% } else { %>
-                                <span class="cell-mono">Awaiting a copy</span>
-                            <% } %>
+                            <div class="file-actions">
+                                <% if (!removing && (b2Ready || driveReady)) { %>
+                                    <a class="btn btn-secondary btn-sm" href="<%= context %>/restore?fileId=<%= file.fileId() %>"
+                                       aria-label="Restore <%= html(file.originalName()) %>">Restore</a>
+                                <% } else if (!removing) { %>
+                                    <span class="cell-mono">Awaiting a copy</span>
+                                <% } %>
+                                <button class="btn btn-secondary btn-sm btn-remove" type="button" data-remove-file="<%= file.fileId() %>"
+                                        aria-label="<%= removing ? "Retry removal of " : "Remove " %><%= html(file.originalName()) %>"><%= removing ? "Retry removal" : "Remove" %></button>
+                            </div>
                             <% if (latest != null) { %>
                                 <span class="restore-audit">Last restore: <%= latest.outcome() == RestoreLog.RestoreOutcome.SUCCESS ? "Succeeded" : "Failed" %>
                                     · <%= "GOOGLE_DRIVE".equals(latest.provider()) ? "Google Drive" : "B2".equals(latest.provider()) ? "Backblaze B2" : html(latest.provider()) %><%= latest.usedFallback() ? " (fallback)" : "" %></span>
@@ -191,6 +202,19 @@
             <span id="refresh-status"></span>
         </footer>
     </div>
+    <dialog id="remove-dialog" class="remove-dialog" aria-labelledby="remove-title" aria-describedby="remove-description">
+        <form action="<%= context %>/remove" method="post">
+            <h2 id="remove-title">Remove backup?</h2>
+            <p id="remove-file-name" class="remove-file-name"></p>
+            <p id="remove-description">This permanently removes the backup copies in Backblaze B2 and Google Drive and any local staging copy.</p>
+            <input type="hidden" name="fileId" id="remove-file-id">
+            <input type="hidden" name="removalToken" value="<%= html(request.getAttribute("removalToken")) %>">
+            <div class="file-actions">
+                <button type="button" id="cancel-remove" class="btn btn-secondary" autofocus>Cancel</button>
+                <button type="submit" class="btn btn-danger">Remove backup</button>
+            </div>
+        </form>
+    </dialog>
 </main>
 </body>
 </html>

@@ -46,14 +46,18 @@ public class SyncJobDAO {
      * Retrieves all sync jobs for a specific file (always 2 jobs: B2 and GOOGLE_DRIVE).
      */
     public List<SyncJob> findByFileId(int fileId) throws SQLException {
+        try (Connection conn = DbConnectionManager.getConnection()) {
+            return findByFileId(conn, fileId);
+        }
+    }
+
+    public List<SyncJob> findByFileId(Connection conn, int fileId) throws SQLException {
         String sql = "SELECT job_id, file_id, provider, status, remote_id, attempts, last_error, started_at, last_synced_at " +
                 "FROM sync_jobs WHERE file_id = ?";
 
         List<SyncJob> jobs = new ArrayList<>();
 
-        try (Connection conn = DbConnectionManager.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, fileId);
 
             try (ResultSet rs = ps.executeQuery()) {
@@ -154,7 +158,9 @@ public class SyncJobDAO {
      * Finds up to 'limit' PENDING job IDs.
      */
     public List<Integer> findPendingJobIds(int limit) throws SQLException {
-        String sql = "SELECT job_id FROM sync_jobs WHERE status='PENDING' ORDER BY job_id ASC LIMIT ?";
+        String sql = "SELECT job_id FROM sync_jobs WHERE status='PENDING' " +
+                "AND NOT EXISTS (SELECT 1 FROM backup_removals WHERE backup_removals.file_id = sync_jobs.file_id) " +
+                "ORDER BY job_id ASC LIMIT ?";
         List<Integer> ids = new ArrayList<>();
 
         try (Connection conn = DbConnectionManager.getConnection();
@@ -245,16 +251,16 @@ public class SyncJobDAO {
     /**
      * Resets a FAILED or stuck job back to PENDING for retry.
      */
-    public void resetJobForManualRetry(int jobId) throws SQLException {
+    public boolean resetJobForManualRetry(int jobId) throws SQLException {
         String sql = "UPDATE sync_jobs SET status='PENDING', attempts=0, last_error=NULL, started_at=NULL " +
-                "WHERE job_id=?";
+                "WHERE job_id=? AND status='FAILED' " +
+                "AND NOT EXISTS (SELECT 1 FROM backup_removals WHERE backup_removals.file_id = sync_jobs.file_id)";
 
         try (Connection conn = DbConnectionManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setInt(1, jobId);
-            ps.executeUpdate();
-            log.info("Reset sync_job #{} back to PENDING for manual retry", jobId);
+            return ps.executeUpdate() == 1;
         }
     }
 

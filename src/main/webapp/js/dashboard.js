@@ -3,6 +3,9 @@ const metrics = document.querySelector('#ledger-metrics');
 const rows = document.querySelector('#dispatch-body');
 const refreshStatus = document.querySelector('#refresh-status');
 const operationMessage = document.querySelector('#operation-message');
+const removeDialog = document.querySelector('#remove-dialog');
+const removeForm = removeDialog.querySelector('form');
+const removeSubmit = removeForm.querySelector('button[type="submit"]');
 let refreshPending = false;
 let retryPending = false;
 
@@ -18,7 +21,7 @@ async function refreshLedger() {
         const nextRows = page.querySelector('#dispatch-body');
         if (!nextMetrics || !nextRows) throw new Error('Backup records are unavailable.');
 
-        if (!retryPending && !rows.contains(document.activeElement) && rows.innerHTML !== nextRows.innerHTML) {
+        if (!retryPending && !removeDialog.open && !rows.contains(document.activeElement) && rows.innerHTML !== nextRows.innerHTML) {
             rows.replaceChildren(...nextRows.childNodes);
         }
         if (metrics.innerHTML !== nextMetrics.innerHTML) {
@@ -33,6 +36,15 @@ async function refreshLedger() {
 }
 
 rows.addEventListener('click', async event => {
+    const removeButton = event.target.closest('[data-remove-file]');
+    if (removeButton) {
+        removeForm.elements.fileId.value = removeButton.dataset.removeFile;
+        removeDialog.querySelector('#remove-file-name').textContent =
+            removeButton.closest('tr').querySelector('.file-name').textContent;
+        removeDialog.showModal();
+        return;
+    }
+
     const button = event.target.closest('[data-retry-job]');
     if (!button || retryPending) return;
 
@@ -56,6 +68,16 @@ rows.addEventListener('click', async event => {
         retryPending = false;
     }
     await refreshLedger();
+});
+
+removeDialog.querySelector('#cancel-remove').addEventListener('click', () => removeDialog.close());
+removeForm.addEventListener('submit', event => {
+    if (removeSubmit.disabled) {
+        event.preventDefault();
+        return;
+    }
+    removeSubmit.disabled = true;
+    removeSubmit.textContent = 'Removing…';
 });
 
 refreshStatus.textContent = 'Refreshes every 5 s';
@@ -107,5 +129,8 @@ upload.addEventListener('submit', () => {
 window.addEventListener('pageshow', () => {
     submit.disabled = false;
     submit.textContent = 'Stage file';
+    if (removeDialog.open) removeDialog.close();
+    removeSubmit.disabled = false;
+    removeSubmit.textContent = 'Remove backup';
     showSelection();
 });

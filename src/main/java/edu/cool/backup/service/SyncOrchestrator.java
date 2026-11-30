@@ -88,6 +88,19 @@ public class SyncOrchestrator implements AutoCloseable {
      * Staging copy is deleted ONLY when both providers reach SUCCESS.
      */
     public void process(BackupFile f) {
+        try {
+            files.tryWithFileLock(f.fileId(), conn -> {
+                if (files.findById(conn, f.fileId()).isPresent() && !files.isRemovalPending(conn, f.fileId())) {
+                    processLocked(f);
+                }
+                return true;
+            });
+        } catch (SQLException e) {
+            log.error("Could not lock backup {} for synchronization", f.fileId(), e);
+        }
+    }
+
+    private void processLocked(BackupFile f) {
         log.info("Starting dual-cloud sync for backup file #{} ('{}')", f.fileId(), f.originalName());
 
         List<Future<Boolean>> results = new ArrayList<>();
@@ -97,14 +110,22 @@ public class SyncOrchestrator implements AutoCloseable {
             results.add(pool.submit(() -> syncOne(p, f)));
         }
 
-        // Wait for both tasks to complete (with timeout safety)
+        // Keep the backup locked until each provider has stopped writing to it.
+        boolean interrupted = false;
         for (Future<Boolean> r : results) {
-            try {
-                r.get(5, TimeUnit.MINUTES);
-            } catch (Exception e) {
-                log.error("Sync task crashed or timed out for file #{}", f.fileId(), e);
+            while (true) {
+                try {
+                    r.get();
+                    break;
+                } catch (InterruptedException e) {
+                    interrupted = true;
+                } catch (ExecutionException | CancellationException e) {
+                    log.error("Sync task failed for file #{}", f.fileId(), e);
+                    break;
+                }
             }
         }
+        if (interrupted) Thread.currentThread().interrupt();
 
         // Check overall status in MySQL
         try {

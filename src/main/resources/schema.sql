@@ -64,6 +64,11 @@ CREATE TABLE IF NOT EXISTS restore_log (
     FOREIGN KEY (file_id) REFERENCES backup_files(file_id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS backup_removals (
+    file_id INT PRIMARY KEY,
+    FOREIGN KEY (file_id) REFERENCES backup_files(file_id) ON DELETE CASCADE
+);
+
 -- Indexes for performance
 CREATE INDEX idx_files_user ON backup_files(user_id);
 CREATE INDEX idx_jobs_status ON sync_jobs(status, started_at);
