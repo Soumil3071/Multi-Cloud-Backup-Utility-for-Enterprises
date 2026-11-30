@@ -1,0 +1,7 @@
+<div class="app-brand">
+    <span class="brand-symbol" aria-hidden="true">CV</span>
+    <div>
+        <div class="brand-title">CloudVault</div>
+        <div class="brand-sub">Multi-cloud backup &amp; disaster recovery</div>
+    </div>
+</div>
